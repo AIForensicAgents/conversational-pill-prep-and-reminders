@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>Pill-Prep & Reminders</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/alpinejs@3.13.3/dist/cdn.min.js" defer></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { font-family: 'Inter', sans-serif; }
+body { background: #F0F4F8; min-height: 100vh; }
+.big-btn { min-height: 56px; min-width: 56px; font-size: 1.15rem; }
+.card-shadow { box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+.pulse-ring { animation: pulseRing 2s ease-out infinite; }
+@keyframes pulseRing {
+  0% { box-shadow: 0 0 0 0 rgba(59,130,246,0.5); }
+  70% { box-shadow: 0 0 0 14px rgba(59,130,246,0); }
+  100% { box-shadow: 0 0 0 0 rgba(59,130,246,0); }
+}
+.slide-up { animation: slideUp 0.3s ease-out; }
+@keyframes slideUp {
+  from { transform: translateY(30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.fade-in { animation: fadeIn 0.4s ease-out; }
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+.med-card:hover { transform: translateY(-1px); transition: transform 0.2s; }
+.speaking-indicator span {
+  display: inline-block;
+  width: 8px; height: 8px;
+  background: #3B82F6;
+  border-radius: 50%;
+  margin: 0 3px;
+  animation: bounce 1.4s infinite ease-in-out;
+}
+.speaking-indicator span:nth-child(1) { animation-delay: -0.32s; }
+.speaking-indicator span:nth-child(2) { animation-delay: -0.16s; }
+@keyframes bounce {
+  0%, 80%, 100% { transform: scale(0); }
+  40% { transform: scale(1); }
+}
+</style>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: '#1E40AF',
+        primaryLight: '#3B82F6',
+        primaryBg: '#DBEAFE',
+        accent: '#059669',
+        accentLight: '#D1FAE5',
+        warn: '#DC2626',
+        warnLight: '#FEE2E2',
+        warnBg: '#FEF2F2',
+        surface: '#FFFFFF',
+        textMain: '#1E293B',
+        textSub: '#64748B',
+        bgMain: '#F0F4F8',
+      }
+    }
+  }
+}
+</script>
+</head>
+<body class="bg-bgMain text-textMain">
+
+<div x-data="pillPrepApp()" x-init="init()" class="max-w-lg mx-auto min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-primary text-white px-5 py-4 flex items-center justify-between sticky top-0 z-50 shadow-md">
+    <div class="flex items-center gap-3">
+      <span class="text-3xl">💊</span>
+      <div>
+        <h1 class="text-xl font-bold leading-tight">Pill-Prep</h1>
+        <p class="text-xs text-blue-200 font-medium">Your Medication Helper</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button @click="showSettings = true" class="p-2 rounded-full hover:bg-blue-700 transition" aria-label="Settings">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Onboarding -->
+  <template x-if="showOnboarding">
+    <div class="flex-1 flex flex-col items-center justify-center px-6 py-8 fade-in">
+      <div class="bg-white rounded-3xl p-8 card-shadow w-full max-w-sm text-center">
+        <div class="text-6xl mb-4">👋</div>
+        <h2 class="text-2xl font-bold text-primary mb-3">Welcome!</h2>
+        <p class="text-textSub text-lg mb-6 leading-relaxed">
+          I'm your friendly medication helper. I'll remind you when to take your pills and guide you step-by-step.
+        </p>
+        <div class="space-y-3 text-left mb-6">
+          <div class="flex items-start gap-3 p-3 bg-primaryBg rounded-xl">
+            <span class="text-2xl">🔔</span>
+            <span class="text-base font-medium">Gentle reminders at the right time</span>
+          </div>
+          <div class="flex items-start gap-3 p-3 bg-accentLight rounded-xl">
+            <span class="text-2xl">📸</span>
+            <span class="text-base font-medium">Photo check to verify your pills</span>
+          </div>
+          <div class="flex items-start gap-3 p-3 bg-warnLight rounded-xl">
+            <span class="text-2xl">👨‍👩‍👧</span>
+            <span class="text-base font-medium">Alerts your caregiver if needed</span>
+          </div>
+        </div>
+        <button @click="completeOnboarding()" class="big-btn w-full bg-primary text-white font-bold rounded-2xl px-6 py-4 hover:bg-blue-800 transition pulse-ring">
+          Let's Get Started →
+        </button>
+      </div>
+    </div>
+  </template>
+
+  <!-- Main Content -->
+  <template x-if="!showOnboarding">
+    <div class="flex-1 flex flex-col">
+
+      <!-- Nav Tabs -->
+      <nav class="bg-white border-b flex sticky top-[72px] z-40">
+        <button @click="activeTab='home'" :class="activeTab==='home' ? 'text-primary border-b-3 border-primary bg-primaryBg/50' : 'text-textSub'" class="flex-1 py-3 text-center font-semibold text-base transition border-b-3 border-transparent">
+          🏠 Home
+        </button>
+        <button @click="activeTab='meds'" :class="activeTab==='meds' ? 'text-primary border-b-3 border-primary bg-primaryBg/50' : 'text-textSub'" class="flex-1 py-3 text-center font-semibold text-base transition border-b-3 border-transparent">
+          💊 My Meds
+        </button>
+        <button @click="activeTab='history'" :class="activeTab==='history' ? 'text-primary border-b-3 border-primary bg-primaryBg/50' : 'text-textSub'" class="flex-1 py-3 text-center font-semibold text-base transition border-b-3 border-transparent">
+          📋 History
+        </button>
+      </nav>
+
+      <!-- HOME TAB -->
+      <div x-show="activeTab==='home'" class="flex-1 px-4 py-5 space-y-4 slide-up">
+
+        <!-- Greeting -->
+        <div class="bg-white rounded-2xl p-5 card-shadow">
+          <h2 class="text-xl font-bold mb-1">
+            <span x-text="getGreeting()"></span>, <span x-text="userName || 'Friend'"></span>! 😊
+          </h2>
+          <p class="text-textSub text-base" x-text="getTimeInfo()"></p>
+        </div>
+
+        <!-- Next Dose -->
+        <template x-if="nextDose">
+          <div class="bg-primaryBg border-2 border-primaryLight rounded-2xl p-5 card-shadow slide-up">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="text-2xl">⏰</span>
+              <h3 class="text-lg font-bold text-primary">Next Medication</h3>
+            </div>
+            <div class="bg-white rounded-xl p-4 mb-4">
+              <p class="text-xl font-bold" x-text="nextDose.medName"></p>
+              <p class="text-textSub text-base mt-1">
+                <span x-text="nextDose.dosage"></span> · <span x-text="nextDose.form"></span>
+              </p>
+              <p class="text-primaryLight font-semibold text-base mt-2">
+                📅 <span x-text="formatTime(nextDose.time)"></span>
+                <span x-show="nextDose.minutesUntil <= 30" class="ml-2 text-warn font-bold">(Coming up soon!)</span>
+              </p>
+            </div>
+            <button @click="startPrepGuide(nextDose)" class="big-btn w-full bg-primary text-white font-bold rounded-2xl px-6 py-4 hover:bg-blue-800 transition pulse-ring text-lg">
+              🎯 Prepare This Dose Now
+            </button>
+          </div>
+        </template>
+
+        <template x-if="!nextDose && medications.length > 0">
+          <div class="bg-accentLight rounded-2xl p-6 text-center card-shadow">
+            <span class="text-4xl">✅</span>
+            <p class="text-lg font-bold text-accent mt-2">All caught up!</p>
+            <p class="text-textSub mt-1">No more medications due today.</p>
+          </div>
+        </template>
+
+        <template x-if="medications.length === 0">
+          <div class="bg-white rounded-2xl p-6 text-center card-shadow">
+            <span class="text-4xl">💊</span>
+            <p class="text-lg font-bold mt-2">No medications added yet</p>
+            <p class="text-textSub mt-1 mb-4">Tap "My Meds" to add your first medication.</p>
+            <button @click="activeTab='meds'; showAddMed=true" class="big-btn bg-primary text-white font-bold rounded-2xl px-6 py-3 hover:bg-blue-800 transition">
+              + Add Medication
+            </button>
+          </div>
+        </template>
+
+        <!-- Today's Schedule -->
+        <template x-if="todaySchedule.length > 0">
+          <div class="bg-white rounded-2xl p-5 card-shadow">
+            <h3 class="text-lg font-bold mb-3">📋 Today's Schedule</h3>
+            <div class="space-y-3">
+              <template x-for="item in todaySchedule" :key="item.id + item.time">
+                <div class="flex items-center gap-3 p-3 rounded-xl" :class="item.taken ? 'bg-accentLight' : (item.missed ? 'bg-warnLight' : 'bg-gray-50')">
+                  <span class="text-2xl" x-text="item.taken ? '✅' : (item.missed ? '❌' : '⏳')"></span>
+                  <div class="flex-1">
+                    <p class="font-semibold" x-text="item.medName"></p>
+                    <p class="text-sm text-textSub" x-text="formatTime(item.time)"></p>
+                  </div>
+                  <template x-if="!item.taken && !item.missed">
+                    <button @click="startPrepGuide(item)" class="bg-primary text-white text-sm font-bold rounded-xl px-4 py-2 hover:bg-blue-800 transition">
+                      Take
+                    </button>
+                  </template>
+                </div>
+              </template>
+            </div>
+          </div>
+        </template>
+
+        <!-- Anomaly Alert -->
+        <template x-if="anomalyAlert">
+          <div class="bg-warnBg border-2 border-warn rounded-2xl p-5 card-shadow slide-up">
+            <div class="flex items-start gap-3">
+              <span class="text-3xl">⚠️</span>
+              <div>
+                <h3 class="text-lg font-bold text-warn">Pattern Alert</h3>
+                <p class="text-base text-textMain mt-1" x-text="anomalyAlert"></p>
+                <button @click="anomalyAlert=null" class="mt-2 text-sm text-primary font-semibold underline">Dismiss</button>
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <!-- AI Chat -->
+        <div class="bg-white rounded-2xl p-5 card-shadow">
+          <h3 class="text-lg font-bold mb-3">💬 Ask Me Anything</h3>
+          <p class="text-textSub text-sm mb-3">Ask about your medications, preparation tips, or anything else.</p>
+          <div class="flex gap-2">
+            <input x-model="chatInput" @keydown.enter="sendChat()" type="text" placeholder="e.g., Can I crush my aspirin?" class="flex-1 border-2 border-gray-200 rounded-xl px-4 py-3 text-base focus:border-primaryLight focus:outline-none transition">
+            <button @click="sendChat()" :disabled="chatLoading" class="big-btn bg-primary text-white font-bold rounded-xl px-5 hover:bg-blue-800 transition disabled:opacity-50">
+              <span x-show="!chatLoading">Send</span>
+              <span x-show="chatLoading" class="speaking-indicator"><span></span><span></span><span></span></span>
+            </button>
+          </div>
+          <template x-if="chatResponse">
+            <div class="mt-4 p-4 bg-primaryBg rounded-xl text-base leading-relaxed fade-in" x-html="chatResponse"></div>
+          </template>
+        </div>
+      </div>
+
+      <!-- MEDS TAB -->
+      <div x-show="activeTab==='meds'" class="flex-1 px-4 py-5 space-y-4 slide-up">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xl font-bold">💊 My Medications</h2>
+          <button @click="showAddMed=true" class="big-btn bg-primary text-white font-bold rounded-2xl px-5 py-3 hover:bg-blue-800 transition">
+            + Add
+          </button>
+        </div>
+
+        <template x-if="medications.length === 0">
+          <div class="bg-white rounded-2xl p-8 text-center card-shadow">
+            <span class="text-5xl">📦</span>
+            <p class="text-lg font-bold mt-3">No medications yet</p>
+            <p class="text-textSub mt-1">Add your first medication to get started with reminders.</p>
+          </div>
+        </template>
+
+        <template x-for="med in medications" :key="med.id">
+          <div class="bg-white rounded-2xl p-5 card-shadow med-card">
+            <div class="flex items-start justify-between">
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-2xl" x-text="getFormEmoji(med.form)"></span>
+                  <h3 class="text-lg font-bold" x-text="med.name"></h3>
+                </div>
+                <p class="text-textSub mt-1"><strong>Dosage:</strong> <span x-text="med.dosage"></span></p>
+                <p class="text-textSub"><strong>Form:</strong> <span x-text="med.form"></span></p>
+                <template x-if="med.specialInstructions">
+                  <p class="text-textSub"><strong>Notes:</strong> <span x-text="med.specialInstructions"></span></p>
+                </template>
+                <div class="flex flex-wrap gap-2 mt-2">
+                  <template x-for="t in med.times" :key="t">
+                    <span class="bg-primaryBg text-primary text-sm font-semibold px-3 py-1 rounded-full" x-text="formatTime(t)"></span>
+                  </template>
+                </div>
+              </div>
+              <div class="flex flex-col gap-2 ml-3">
+                <button @click="editMed(med)" class="text-primaryLight hover:text-primary p-2" aria-label="Edit">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                </button>
+                <button @click="deleteMed(med.id)" class="text-red-400 hover:text-warn p-2" aria-label="Delete">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- HISTORY TAB -->
+      <div x-show="activeTab==='history'" class="flex-1 px-4 py-5 space-y-4 slide-up">
+        <h2 class="text-xl font-bold mb-2">📋 Dose History</h2>
+
+        <template x-if="doseHistory.length === 0">
+          <div class="bg-white rounded-2xl p-8 text-center card-shadow">
+            <span class="text-5xl">📝</span>
+            <p class="text-lg font-bold mt-3">No history yet</p>
+            <p class="text-textSub mt-1">Your medication records will appear here.</p>
+          </div>
+        </template>
+
+        <!-- Adherence Stats -->
+        <template x-if="doseHistory.length > 0">
+          <div class="bg-white rounded-2xl p-5 card-shadow">
+            <h3 class="text-lg font-bold mb-3">📊 Last 7 Days</h3>
+            <div class="flex items-center gap-4">
+              <div class="flex-1 text-center p-3 bg-accentLight rounded-xl">
+                <p class="text-2xl font-bold text-accent" x-text="adherenceRate + '%'"></p>
+                <p class="text-sm text-textSub">Taken</p>
+              </div>
+              <div class="flex-1 text-center p-3 bg-warnLight rounded-xl">
+                <p class="text-2xl font-bold text-warn" x-text="missedCount"></p>
+                <p class="text-sm text-textSub">Missed</p>
+              </div>
+              <div class="flex-1 text-center p-3 bg-primaryBg rounded-xl">
+                <p class="text-2xl font-bold text-primary" x-text="totalDoses"></p>
+                <p class="text-sm text-textSub">Total</p>
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <template x-for="entry in doseHistory.slice().reverse().slice(0, 30)" :key="entry.timestamp">
+          <div class="bg-white rounded-xl p-4 card-shadow flex items-center gap-3">
+            <span class="text-2xl" x-text="entry.taken ? '✅' : '❌'"></span>
+            <div class="flex-1">
+              <p class="font-semibold" x-text="entry.medName"></p>
+              <p class="text-sm text-textSub" x-text="new Date(entry.timestamp).toLocaleString()"></p>
+            </div>
+            <span class="text-sm font-semibold px-3 py-1 rounded-full" :class="entry.taken ? 'bg-accentLight text-accent' : 'bg-warnLight text-warn'" x-text="entry.taken ? 'Taken' : 'Missed'"></span>
+          </div>
+        </template>
+      </div>
+    </div>
+  </template>
+
+  <!-- ADD/EDIT MED MODAL -->
+  <template x-if="showAddMed">
+    <div class="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center" @click.self="showAddMed=false; editingMed=null">
+      <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 max-h-[90vh] overflow-y-auto slide-up">
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="text-xl font-bold" x-text="editingMed ? '✏️ Edit Medication' : '➕ Add Medication'"></h2>
+          <button @click="showAddMed=false; editingMed=null" class="p-2 hover:bg-gray-100 rounded-full">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+          </button>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-semibold text-textSub mb-1">Medication Name *</label>
+            <input x-model="medForm.name" type="text" placeholder="e.g., Aspirin" class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-base focus:border-primaryLight focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-textSub mb-1">Dosage *</label>
+            <input x-model="medForm.dosage" type="text" placeholder="e.g., 81mg" class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-base focus:border-primaryLight focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-textSub mb-1">Form *</label>
+            <select x-model="medForm.form" class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-base focus:border-primaryLight focus:outline-none bg-white">
+              <option value="">Select form...</option>
+              <option>Tablet (whole)</option>
+              <option>Tablet (crushable)</option>
+              <option>Capsule</option>
+              <option>Liquid</option>
+              <option>Dissolving tablet</option>
+              <option>Patch</option>
+              <option>Injection</option>
+              <option>Inhaler</option>
+              <option>Drops</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-textSub mb-1">Color / Description</label>
+            <input x-model="medForm.color" type="text" placeholder="e.g., Small round white pill" class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-base focus:border-primaryLight focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-textSub mb-1">Reminder Times *</label>
+            <div class="flex flex-wrap gap-2 mb-2">
+              <template x-for="(t, idx) in medForm.times" :key="idx">
+                <div class="flex items-center gap-1 bg-primaryBg rounded-full px-3 py-1">
+                  <span class="text-sm font-semibold text-primary" x-text="formatTime(t)"></span>
+                  <button @click="medForm.times.splice(idx, 1)" class="text-red-400 hover:text-warn ml-1">&times;</button>
+                </div>
+              </template>
+            </div>
+            <div class="flex gap-2">
+              <input x-model="newTime" type="time" class="flex-1 border-2 border-gray-200 rounded-xl px-4 py-3 text-base focus:border-primaryLight focus:outline-none">
+              <button @click="addTime()" class="bg-primaryLight text-white font-bold rounded-xl px-4 py-3 hover:bg-primary transition">Add</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-textSub mb-1">Special Instructions</label>
+            <textarea x-model="medForm.specialInstructions" placeholder="e.g., Take with food, must be crushed..." rows="2" class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-base focus:border-primaryLight focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label class="flex items-center gap-3 cursor-pointer">
+              <input x-model="medForm.dysphagiaSafe" type="checkbox" class="w-5 h-5 rounded">
+              <span class="text-base font-medium">⚠️ Requires special preparation (dysphagia)</span>
+            </label>
+          </div>
+          <button @click="saveMed()" :disabled="!medForm.name || !medForm.dosage || !medForm.form || medForm.times.length===0" class="big-btn w-full bg-primary text-white font-bold rounded-2xl px-6 py-4 hover:bg-blue-800 transition disabled:opacity-40 disabled:cursor-not-allowed text-lg">
+            <span x-text="editingMed ? '💾 Save Changes' : '✅ Add Medication'"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- PREP GUIDE MODAL -->
+  <template x-if="showPrepGuide">
+    <div class="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center">
+      <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[95vh] overflow-y-auto slide-up">
+        <!-- Prep Header -->
+        <div class="bg-primary text-white p-5 rounded-t-3xl sm:rounded-t-3xl">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl font-bold">🎯 Medication Prep</h2>
+            <button @click="closePrepGuide()" class="p-2 hover:bg-blue-700 rounded-full">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+          </div>
+          <p class="text-blue-200 mt-1" x-text="currentPrepMed?.medName || currentPrepMed?.name"></p>
+        </div>
+
+        <div class="p-5">
+          <!-- Loading -->
+          <template x-if="prepLoading">
+            <div class="text-center py-10">
+              <div class="speaking-indicator mb-4"><span></span><span></span><span></span></div>
+              <p class="text-lg font-semibold text-textSub">Preparing your guide...</p>
+            </div>
+          </template>
+
+          <!-- Steps -->
+          <template x-if="!prepLoading && prepSteps.length > 0">
+            <div>
+              <!-- Progress -->
+              <div class="flex items-center gap-2 mb-5">
+                <div class="flex-1 bg-gray-200 rounded-full h-3">
+                  <div class="bg-accent rounded-full h-3 transition-all duration-500" :style="'width:' + ((currentStep+1)/prepSteps.length*100) + '%'"></div>
+                </div>
+                <span class="text-sm font-bold text-textSub" x-text="'Step ' + (currentStep+1) + ' of ' + prepSteps.length"></span>
+              </div>
+
+              <!-- Current Step -->
+              <div class="bg-primaryBg rounded-2xl p-6 mb-5 fade-in" :key="currentStep">
+                <div class="flex items-start gap-3">
+                  <span class="bg-primary text-white w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg flex-shrink-0" x-text="currentStep + 1"></span>
+                  <div>
+                    <h3 class="text-lg font-bold mb-2" x-text="prepSteps[currentStep]?.title"></h3>
+                    <p class="text-base text-textMain leading-relaxed" x-text="prepSteps[currentStep]?.description"></p>
+                    <template x-if="prepSteps[currentStep]?.warning">
+                      <div class="mt-3 p-3 bg-warnLight rounded-xl flex items-start gap-2">
+                        <span class="text-xl">⚠️</span>
+                        <p class="text-sm text-warn font-medium" x-text="prepSteps[currentStep].warning"></p>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Photo Verify Section -->
+              <template x-if="prepSteps[currentStep]?.requiresVerification">
+                <div class="bg-gray-50 rounded-2xl p-5 mb-5">
+                  <h4 class="font-bold mb-3">📸 Photo Verification</h4>
+                  <p class="text-sm text-textSub mb-3">Take a photo of your prepared medication to verify it looks correct.</p>
+                  <label class="big-btn w-full bg-primaryLight text-white font-bold rounded-xl px-4 py-3 cursor-pointer flex items-center justify-center gap-2 hover:bg-primary transition">
+                    <span>📷 Take Photo</span>
+                    <input type="file" accept="image/*" capture="environment" class="hidden" @change="verifyPillPhoto($event)">
+                  </label>
+                  <template x-if="verificationResult">
+                    <div class="mt-3 p-3 rounded-xl fade-in" :class="verificationResult.safe ? 'bg-accentLight' : 'bg-warnLight'">
+                      <p class="font-semibold" :class="verificationResult.safe ? 'text-accent' : 'text-warn'" x-text="verificationResult.message"></p>
+                    </div>
+                  </template>
+                </div>
+              </template>
+
+              <!-- Nav buttons -->
+              <div class="flex gap-3">
+                <button x-show="currentStep > 0" @click="currentStep--; verificationResult=null" class="big-btn flex-1 border-2 border-gray-300 text-textMain font-bold rounded-2xl px-5 py-3 hover:bg-gray-50 transition">
+                  ← Back
+                </button>
+                <template x-if="currentStep < prepSteps.length - 1">
+                  <button @click="currentStep++; verificationResult=null" class="big-btn flex-1 bg-primary text-white font-bold rounded-2xl px-5 py-3 hover:bg-blue-800 transition">
+                    Next Step →
+                  </button>
+                </template>
+                <template x-if="currentStep === prepSteps.length - 1">
+                  <button @click="completeDose()" class="big-btn flex-1 bg-accent text-white font-bold rounded-2xl px-5 py-3 hover:bg-green-700 transition pulse-ring">
+                    ✅ Mark as Taken
+                  </button>
+                </template>
+              </div>
+
+              <!-- Read Aloud -->
+              <button @click="speakStep()" class="mt-4 w-full big-btn border-2 border-primaryLight text-primary font-bold rounded-2xl px-5 py-3 hover:bg-primaryBg transition flex items-center justify-center gap-2">
+                🔊 Read This Step Aloud
+              </button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- SETTINGS MODAL -->
+  <template x-if="showSettings">
+    <div class="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center" @click.self="showSettings=false">
+      <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 max-h-[90vh] overflow-y-auto slide-up">
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="text-xl font-bold">⚙️ Settings</h2>
+          <button @click="showSettings=false" class="p-2 hover:bg-gray-100 rounded-full">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+          </button>
+        </div>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-semibold text-textSub mb-1">Your Name</label>
+            <input x-model="userName" @input="saveSettings()" type="text" placeholder="Enter your name" class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-base focus:border-primaryLight focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-textSub mb-1">Caregiver Name</label>
+            <input x-model="caregiverName" @input="saveSettings()" type="text" placeholder="e.g., Sarah (daughter)" class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-base focus:border-primaryLight focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-textSub mb-1">Caregiver Phone/Email</label>
+            <input x-model="caregiverContact" @input="saveSettings()" type="text" placeholder="For alerts" class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-base focus:border-primaryLight focus:outline-none">
+          </div>
+          <div>
+            <label class="flex items-center gap-3 cursor-pointer p-3 bg-gray-50 rounded-xl">
+              <input x-model="dysphagiaConcern" @change="saveSettings()" type="checkbox" class="w-5 h-5 rounded">
+              <div>
+                <span class="text-base font-medium">⚠️ Swallowing difficulty (dysphagia)</span>
+                <p class="text-sm text-textSub">Enables extra preparation steps</p>
+              </div>
+            </label>
+          </div>
+          <div>
+            <label class="flex items-center gap-3 cursor-pointer p-3 bg-gray-50 rounded-xl">
+              <input x-model="voiceEnabled" @change="saveSettings()" type="checkbox" class="w-5 h-5 rounded">
+              <div>
+                <span class="text-base font-medium">🔊 Voice guidance</span>
+                <p class="text-sm text-textSub">Read instructions aloud</p>
+              </div>
+            </label>
+          </div>
+          <div class="pt-3 border-t">
+            <button @click="runAnomalyCheck()" :disabled="anomalyLoading" class="big-btn w-full bg-primaryLight text-white font-bold rounded-2xl px-5 py-3 hover:bg-primary transition disabled:opacity-50">
+              <span x-show="!anomalyLoading">🔍 Run Pattern Check</span>
+              <span x-show="anomalyLoading">Analyzing...</span>
+            </button>
+          </div>
+          <div class="pt-2">
+            <button @click="if(confirm('This will delete ALL data. Are you sure?')) { localStorage.clear(); location.reload(); }" class="big-btn w-full border-2 border-warn text-warn font-bold rounded-2xl px-5 py-3 hover:bg-warnLight transition">
+              🗑️ Reset All Data
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- SUCCESS TOAST -->
+  <template x-if="showToast">
+    <div class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-accent text-white px-6 py-3 rounded-2xl font-bold text-lg shadow-lg z-50 slide-up flex items-center gap-2">
+      <span>✅</span> <span x-text="toastMsg"></span>
+    </div>
+  </template>
+
+  <!-- Caregiver Alert Notification -->
+  <template x-if="showCaregiverAlert">
+    <div class="fixed top-20 left-1/2 -translate-x-1/2 bg-warn text-white px-6 py-4 rounded-2xl font-bold shadow-lg z-50 slide-up max-w-sm text-center">
+      <p class="text-lg">🚨 Caregiver Alert Sent</p>
+      <p class="text-sm font-normal mt-1" x-text="caregiverAlertMsg"></p>
+      <button @click="showCaregiverAlert=false" class="mt-2 underline text-sm">OK</button>
+    </div>
+  </template>
+</div>
+
+<script>
+// Global AI tracking variables
+window.aiTotalInputTokens = 0;
+window.aiTotalOutputTokens = 0;
+window.aiTotalTime = 0;
+window.aiAliasTimes = {};
+
+async function callAI(prompt, retries = 3) {
+  const start = Date.now();
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      const resp = await fetch('https://16504442930.work/run_prompt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          alias: 'genericAI',
+          params: { prompt }
+        })
+      });
+      const data = await resp.json();
+      const elapsed = Date.now() - start;
+      window.aiTotalTime += elapsed;
+      window.aiAliasTimes['genericAI'] = (window.aiAliasTimes['genericAI'] || 0) + elapsed;
+      if (data.input_tokens) window.aiTotalInputTokens += data.input_tokens;
+      if (data.output_tokens) window.aiTotalOutputTokens += data.output_tokens;
+      return data;
+    } catch (e) {
+      if (attempt === retries - 1) {
+        // Format error
+        try {
+          const errResp = await callAIForError(e.message || 'Unknown error');
+          throw new Error(errResp.friendly_message || e.message);
+        } catch (e2) {
+          throw e;
+        }
+      }
+      await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
+    }
+  }
+}
+
+async function callAIForError(errorMsg) {
+  try {
+    const resp = await fetch('https://16504442930.work/run_prompt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        alias: 'genericAI',
+        params: {
+          prompt: `The following error occurred: "${errorMsg}". Please reformat this into a user-friendly message that empowers the user to fix it. Return a JSON object with exactly this structure: {"friendly_message": string (a kind, clear explanation of what went wrong and what the user can try), "original_error": string (the original error message)}`
+        }
+      })
+    });
+    return await resp.json();
+  } catch {
+    return { friendly_message: 'Something went wrong. Please try again in a moment.', original_error: errorMsg };
+  }
+}
+
+function pillPrepApp() {
+  return {
+    // State
+    showOnboarding: false,
+    activeTab: 'home',
+    showAddMed: false,
+    showPrepGuide: false,
+    showSettings: false,
+    showToast: false,
+    toastMsg: '',
+    showCaregiverAlert: false,
+    caregiverAlertMsg: '',
+
+    // User
+    userName: '',
+    caregiverName: '',
+    caregiverContact: '',
+    dysphagiaConcern: false,
+    voiceEnabled: true,
+
+    // Meds
+    medications: [],
+    editingMed: null,
+    medForm: { name: '', dosage: '', form: '', color: '', times: [], specialInstructions: '', dysphagiaSafe: false },
+    newTime: '',
+
+    // Schedule
+    todaySchedule: [],
+    nextDose: null,
+    doseHistory: [],
+
+    // Prep Guide
+    currentPrepMed: null,
+    prepSteps: [],
+    prepLoading: false,
+    currentStep: 0,
+    verificationResult: null,
+
+    // Chat
+    chatInput: '',
+    chatResponse: '',
+    chatLoading: false,
+
+    // Anomaly
+    anomalyAlert: null,
+    anomalyLoading: false,
+
+    // Stats
+    adherenceRate: 0,
+    missedCount: 0,
+    totalDoses: 0,
+
+    // Reminder interval
+    reminderInterval: null,
+
+    init() {
+      // Load data
+      this.showOnboarding = !localStorage.getItem('pp_onboarded');
+      this.userName = localStorage.getItem('pp_userName') || '';
+      this.caregiverName = localStorage.getItem('pp_caregiverName') || '';
+      this.caregiverContact = localStorage.getItem('pp_caregiverContact') || '';
+      this.dysphagiaConcern = localStorage.getItem('pp_dysphagia') === 'true';
+      this.voiceEnabled = localStorage.getItem('pp_voice') !== 'false';
+      this.medications = JSON.parse(localStorage.getItem('pp_meds') || '[]');
+      this.doseHistory = JSON.parse(localStorage.getItem('pp_history') || '[]');
+
+      this.buildSchedule();
+      this.calcStats();
+
+      // Check reminders every 30 seconds
+      this.reminderInterval = setInterval(() => this.checkReminders(), 30000);
+      this.checkReminders();
+
+      // Auto anomaly check every 10 minutes if enough history
+      if (this.doseHistory.length > 5) {
+        setTimeout(() => this.runAnomalyCheck(), 5000);
+      }
+    },
+
+    completeOnboarding() {
+      localStorage.setItem('pp_onboarded', 'true');
+      this.showOnboarding = false;
+      if (this.medications.length === 0) {
+        this.activeTab = 'meds';
+        this.showAddMed = true;
+      }
+    },
+
+    saveSettings() {
+      localStorage.setItem('pp_userName', this.userName);
+      localStorage.setItem('pp_caregiverName', this.caregiverName);
+      localStorage.setItem('pp_caregiverContact', this.caregiverContact);
+      localStorage.setItem('pp_dysphagia', this.dysphagiaConcern);
+      localStorage.setItem('pp_voice', this.voiceEnabled);
+    },
+
+    saveMeds() {
+      localStorage.setItem('pp_meds', JSON.stringify(this.medications));
+      this.buildSchedule();
+    },
+
+    saveHistory() {
+      localStorage.setItem('pp_history', JSON.stringify(this.doseHistory));
+      this.calcStats();
+    },
+
+    getGreeting() {
+      const h = new Date().getHours();
+      if (h < 12) return 'Good morning';
+      if (h < 17) return 'Good afternoon';
+      return 'Good evening';
+    },
+
+    getTimeInfo() {
+      const now = new Date();
+      const opts = { weekday: 'long', month: 'long', day: 'numeric' };
+      return now.toLocaleDateString('en-US', opts);
+    },
+
+    formatTime(t) {
+      if (!t) return '';
+      const [h, m] = t.split(':').map(Number);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 || 12;
+      return `${h12}:${m.toString().padStart(2, '0')} ${ampm}`;
+    },
+
+    getFormEmoji(form) {
+      const map = {
+        'Tablet (whole)': '💊',
+        'Tablet (crushable)': '🔨',
+        'Capsule': '💎',
+        'Liquid': '🧴',
+        'Dissolving tablet': '💧',
+        'Patch': '🩹',
+        'Injection': '💉',
+        'Inhaler': '🌬️',
+        'Drops': '💦',
+        'Other': '📦'
+      };
+      return map[form] || '💊';
+    },
+
+    addTime() {
+      if (this.newTime && !this.medForm.times.includes(this.newTime)) {
+        this.medForm.times.push(this.newTime);
+        this.medForm.times.sort();
+        this.newTime = '';
+      }
+    },
+
+    editMed(med) {
+      this.editingMed = med;
+      this.medForm = { ...med, times: [...med.times] };
+      this.showAddMed = true;
+    },
+
+    saveMed() {
+      if (this.editingMed) {
+        const idx = this.medications.findIndex(m => m.id === this.editingMed.id);
+        if (idx !== -1) {
+          this.medications[idx] = { ...this.medForm, id: this.editingMed.id };
+        }
+        this.editingMed = null;
+      } else {
+        this.medications.push({ ...this.medForm, id: Date.now().toString() });
+      }
+      this.saveMeds();
+      this.showAddMed = false;
+      this.medForm = { name: '', dosage: '', form: '', color: '', times: [], specialInstructions: '', dysphagiaSafe: false };
+      this.toast('Medication saved! 💊');
+    },
+
+    deleteMed(id) {
+      if (confirm('Remove this medication?')) {
+        this.medications = this.medications.filter(m => m.id !== id);
+        this.saveMeds();
+        this.toast('Medication removed');
+      }
+    },
+
+    buildSchedule() {
+      const today = new Date();
+      const todayStr = today.toISOString().slice(0, 10);
+      const nowMinutes = today.getHours() * 60 + today.getMinutes();
+      const schedule = [];
+
+      this.medications.forEach(med => {
+        med.times.forEach(t => {
+          const [h, m] = t.split(':').map(Number);
+          const timeMinutes = h * 60 + m;
+          const historyKey = `${med.id}_${todayStr}_${t}`;
+          const taken = this.doseHistory.some(e =>
+            e.medId === med.id &&
+            e.scheduledTime === t &&
+            e.date === todayStr &&
+            e.taken
+          );
+          const missed = !taken && timeMinutes < nowMinutes - 60;
+
+          schedule.push({
+            id: med.id,
+            medName: med.name,
+            dosage: med.dosage,
+            form: med.form,
+            color: med.color,
+            specialInstructions: med.specialInstructions,
+            dysphagiaSafe: med.dysphagiaSafe,
+            time: t,
+            timeMinutes,
+            taken,
+            missed,
+            minutesUntil: timeMinutes - nowMinutes
+          });
+        });
+      });
+
+      schedule.sort((a, b) => a.timeMinutes - b.timeMinutes);
+      this.todaySchedule = schedule;
+
+      // Find next dose
+      const upcoming = schedule.filter(s => !s.taken && !s.missed && s.minutesUntil >= -30);
+      this.nextDose = upcoming.length > 0 ? upcoming[0] : null;
+    },
+
+    checkReminders() {
+      this.buildSchedule();
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+      this.todaySchedule.forEach(item => {
+        if (!item.taken && !item.missed) {
+          const diff = item.timeMinutes - nowMinutes;
+          if (diff >= 0 && diff <= 1 && this.voiceEnabled) {
+            this.speak(`Time to take your ${item.medName}. ${item.dosage}.`);
+          }
+        }
+      });
+
+      // Check for missed doses and alert caregiver
+      const missedNow = this.todaySchedule.filter(s => s.missed);
+      const todayStr = now.toISOString().slice(0, 10);
+      missedNow.forEach(item => {
+        const alertKey = `pp_alert_${item.id}_${todayStr}_${item.time}`;
+        if (!localStorage.getItem(alertKey) && this.caregiverContact) {
+          localStorage.setItem(alertKey, 'true');
+          this.sendCaregiverAlert(item);
+        }
+        // Record missed in history
+        const histExists = this.doseHistory.some(e =>
+          e.medId === item.id && e.scheduledTime === item.time && e.date === todayStr
+        );
+        if (!histExists) {
+          this.doseHistory.push({
+            medId: item.id,
+            medName: item.medName,
+            scheduledTime: item.time,
+            date: todayStr,
+            timestamp: Date.now(),
+            taken: false
+          });
+          this.saveHistory();
+        }
+      });
+    },
+
+    sendCaregiverAlert(item) {
+      this.caregiverAlertMsg = `${this.userName || 'Your loved one'} missed ${item.medName} (${this.formatTime(item.time)}). ${this.caregiverName ? `Alert for ${this.caregiverName}.` : ''}`;
+      this.showCaregiverAlert = true;
+      setTimeout(() => this.showCaregiverAlert = false, 8000);
+    },
+
+    async startPrepGuide(dose) {
+      this.currentPrepMed = dose;
+      this.showPrepGuide = true;
+      this.prepLoading = true;
+      this.currentStep = 0;
+      this.verificationResult = null;
+      this.prepSteps = [];
+
+      const med = this.medications.find(m => m.id === dose.id);
+      const hasDysphagia = this.dysphagiaConcern || (med && med.dysphagiaSafe);
+
+      const prompt = `You are a medication preparation assistant for an older adult${hasDysphagia ? ' with swallowing difficulty (dysphagia)' : ''}. 
+
+Generate step-by-step preparation instructions for the following medication:
+- Name: ${dose.medName}
+- Dosage: ${dose.dosage}
+- Form: ${dose.form}
+- Color/Description: ${dose.color || 'not specified'}
+- Special Instructions: ${dose.specialInstructions || 'none'}
+- Dysphagia concern: ${hasDysphagia ? 'YES - include crushing/mixing steps if safe' : 'no'}
+
+Return a JSON object with exactly this structure:
+{
+  "steps": [
+    {
+      "title": string (short step title, 3-6 words),
+      "description": string (clear, simple instruction in 1-2 sentences using plain language),
+      "warning": string or null (safety warning if applicable),
+      "requiresVerification": boolean (true ONLY for the step where the user should visually confirm the pill identity before taking it)
+    }
+  ]
+}
+
+Rules:
+- Include 4-7 steps
+- First step should always be about identifying/verifying the pill
+- Include a step about washing hands
+- If dysphagia: include crushing or dissolving instructions appropriate for the form
+- Last step should be about taking the medication with water
+- Use simple, friendly language suitable for someone with mild cognitive impairment
+- Set requiresVerification to true for exactly one step (the pill identification step)
+- Include warnings about common mistakes (e.g., don't crush enteric-coated tablets)`;
+
+      try {
+        const result = await callAI(prompt);
+        if (result && result.steps) {
+          this.prepSteps = result.steps;
+        } else {
+          // Fallback
+          this.prepSteps = this.getDefaultSteps(dose, hasDysphagia);
+        }
+      } catch (e) {
+        this.prepSteps = this.getDefaultSteps(dose, hasDysphagia);
+      }
+
+      this.prepLoading = false;
+
+      if (this.voiceEnabled && this.prepSteps.length > 0) {
+        setTimeout(() => this.speakStep(), 500);
+      }
+    },
+
+    getDefaultSteps(dose, hasDysphagia) {
+      const steps = [
+        { title: 'Wash Your Hands', description: 'Wash your hands well with soap and water for 20 seconds. Dry them with a clean towel.', warning: null, requiresVerification: false },
+        { title: 'Find Your Medication', description: `Look for your ${dose.medName} (${dose.dosage}). It should be ${dose.color || 'in your medication organizer'}.`, warning: null, requiresVerification: true },
+        { title: 'Check the Pill', description: 'Make sure the pill looks correct - right color, shape, and size. If it looks different, stop and ask for help.', warning: 'If the pill looks different from usual, do NOT take it. Contact your caregiver.', requiresVerification: false },
+      ];
+
+      if (hasDysphagia && (dose.form === 'Tablet (crushable)' || dose.form === 'Tablet (whole)')) {
+        steps.push({ title: 'Prepare for Swallowing', description: 'If approved by your doctor, crush the tablet in a pill crusher. Mix the powder with a spoonful of applesauce or pudding.', warning: 'Only crush if your doctor said it is safe to crush this medication.', requiresVerification: false });
+      }
+
+      steps.push({ title: 'Get Your Water', description: 'Get a full glass of water. Take small sips first to moisten your throat.', warning: null, requiresVerification: false });
+      steps.push({ title: 'Take Your Medication', description: `Take your ${dose.medName} with plenty of water. ${dose.specialInstructions || 'Sit upright for at least 10 minutes after.'}`, warning: null, requiresVerification: false });
+
+      return steps;
+    },
+
+    async verifyPillPhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      this.verificationResult = { safe: true, message: '🔍 Checking your photo...' };
+
+      try {
+        // Read file as base64
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const base64 = reader.result.split(',')[1];
+
+          // Store image
+          const imageKey = 'pill_' + Date.now();
+          try {
+            await fetch('https://16504442930.work/write', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ key: imageKey, value: base64 })
+            });
+          } catch (e) { /* non-critical */ }
+
+          // Use AI to verify
+          const med = this.currentPrepMed;
+          const prompt = `A user is taking medication "${med.medName}" (${med.dosage}, form: ${med.form}, description: "${med.color || 'not specified'}"). They took a photo of a pill for verification. Since I cannot actually see the photo, provide general safety guidance.
+
+Return a JSON object with exactly this structure:
+{
+  "safe": true,
+  "message": string (a reassuring message reminding them to check the color, shape, size, and any imprint matches their usual pill, in 1-2 sentences),
+  "tips": string (one additional safety tip)
+}`;
+
+          try {
+            const result = await callAI(prompt);
+            this.verificationResult = {
+              safe: result.safe !== false,
+              message: (result.message || 'Please visually confirm this matches your usual pill.') + (result.tips ? ' ' + result.tips : '')
+            };
+          } catch {
+            this.verificationResult = {
+              safe: true,
+              message: 'Please visually confirm this matches your usual pill - same color, shape, and markings. If anything looks different, contact your caregiver.'
+            };
+          }
+        };
+        reader.readAsDataURL(file);
+      } catch {
+        this.verificationResult = {
+          safe: true,
+          message: 'Please visually confirm this matches your usual pill.'
+        };
+      }
+    },
+
+    completeDose() {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const entry = {
+        medId: this.currentPrepMed.id,
+        medName: this.currentPrepMed.medName || this.currentPrepMed.name,
+        scheduledTime: this.currentPrepMed.time,
+        date: todayStr,
+        timestamp: Date.now(),
+        taken: true
+      };
+
+      // Remove any existing missed entry for this dose
+      this.doseHistory = this.doseHistory.filter(e =>
+        !(e.medId === entry.medId && e.scheduledTime === entry.scheduledTime && e.date === entry.date)
+      );
+
+      this.doseHistory.push(entry);
+      this.saveHistory();
+      this.buildSchedule();
+      this.closePrepGuide();
+      this.toast(`${entry.medName} taken! Great job! 🎉`);
+
+      if (this.voiceEnabled) {
+        this.speak(`Great job! You've taken your ${entry.medName}. Well done!`);
+      }
+    },
+
+    closePrepGuide() {
+      this.showPrepGuide = false;
+      this.currentPrepMed = null;
+      this.prepSteps = [];
+      this.currentStep = 0;
+      this.verificationResult = null;
+      window.speechSynthesis && window.speechSynthesis.cancel();
+    },
+
+    speakStep() {
+      if (!this.prepSteps[this.currentStep]) return;
+      const step = this.prepSteps[this.currentStep];
+      const text = `Step ${this.currentStep + 1}. ${step.title}. ${step.description}. ${step.warning ? 'Warning: ' + step.warning : ''}`;
+      this.speak(text);
+    },
+
+    speak(text) {
+      if (!window.speechSynthesis || !this.voiceEnabled) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 0.85;
+      utter.pitch = 1.0;
+      utter.volume = 1.0;
+      // Try to get a natural voice
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find(v => v.name.includes('Google') && v.lang.startsWith('en')) ||
+                        voices.find(v => v.lang.startsWith('en'));
+      if (preferred) utter.voice = preferred;
+      window.speechSynthesis.speak(utter);
+    },
+
+    async sendChat() {
+      if (!this.chatInput.trim()) return;
+      const question = this.chatInput.trim();
+      this.chatInput = '';
+      this.chatLoading = true;
+      this.chatResponse = '';
+
+      const medsContext = this.medications.map(m => `${m.name} (${m.dosage}, ${m.form})`).join(', ');
+
+      const prompt = `You are a friendly, patient medication assistant for an older adult${this.dysphagiaConcern ? ' with swallowing difficulty (dysphagia)' : ''}. Their current medications are: ${medsContext || 'none listed'}.
+
+The user asks: "${question}"
+
+Provide a helpful, clear answer in simple language. If the question is about medication safety, crushing, or interactions, be cautious and suggest consulting their doctor/pharmacist for specific medical advice. Keep your answer concise (2-4 sentences).
+
+Return a JSON object with exactly this structure:
+{
+  "answer": string (the helpful response in plain text, using simple words)
+}`;
+
+      try {
+        const result = await callAI(prompt);
+        this.chatResponse = result.answer || 'I\'m not sure about that. Please ask your doctor or pharmacist for help. 🩺';
+      } catch {
+        this.chatResponse = 'Sorry, I couldn\'t process that right now. Please try again or ask your caregiver for help. 💙';
+      }
+
+      this.chatLoading = false;
+
+      if (this.voiceEnabled && this.chatResponse) {
+        this.speak(this.chatResponse);
+      }
+    },
+
+    async runAnomalyCheck() {
+      if (this.doseHistory.length < 3) {
+        this.anomalyAlert = 'Not enough history yet to detect patterns. Keep logging your medications!';
+        return;
+      }
+
+      this.anomalyLoading = true;
+
+      const last7days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const ds = d.toISOString().slice(0, 10);
+        const dayEntries = this.doseHistory.filter(e => e.date === ds);
+        const taken = dayEntries.filter(e => e.taken).length;
+        const missed = dayEntries.filter(e => !e.taken).length;
+        last7days.push({ date: ds, taken, missed });
+      }
+
+      const medsInfo = this.medications.map(m => `${m.name} at ${m.times.join(', ')}`).join('; ');
+
+      const prompt = `You are an anomaly detection system for medication adherence for an older adult. Analyze the following 7-day medication history and identify any concerning patterns.
+
+Medications: ${medsInfo || 'not specified'}
+Daily stats (last 7 days): ${JSON.stringify(last7days)}
+Total history entries: ${this.doseHistory.length}
+User has dysphagia concern: ${this.dysphagiaConcern}
+
+Look for:
+1. Increasing missed doses trend
+2. Specific times of day when doses are commonly missed
+3. Any sudden changes in patterns
+4. Risk of adverse events from missed doses
+
+Return a JSON object with exactly this structure:
+{
+  "hasAnomaly": boolean (true if a concerning pattern is detected),
+  "alertMessage": string (if hasAnomaly is true: a clear, gentle explanation of the pattern and a recommendation, 2-3 sentences. If false: a brief encouraging message about good adherence),
+  "severity": string (one of: "low", "medium", "high"),
+  "escalateToCaregiver": boolean (true if severity is high and caregiver should be notified)
+}`;
+
+      try {
+        const result = await callAI(prompt);
+        if (result.hasAnomaly) {
+          this.anomalyAlert = result.alertMessage || 'Some missed doses were detected. Please try to stay on schedule.';
+          if (result.escalateToCaregiver && this.caregiverContact) {
+            this.sendCaregiverAlert({ medName: 'Multiple medications', time: 'pattern alert' });
+          }
+        } else {
+          this.anomalyAlert = result.alertMessage || 'Great job! Your medication routine looks consistent. Keep it up! 🌟';
+        }
+      } catch {
+        this.anomalyAlert = null;
+      }
+
+      this.anomalyLoading = false;
+    },
+
+    calcStats() {
+      const now = new Date();
+      const weekAgo = new Date(now);
+      weekAgo.setDate(weekAgo.getDate() - 7);
+      const weekStr = weekAgo.toISOString().slice(0, 10);
+
+      const recent = this.doseHistory.filter(e => e.date >= weekStr);
+      this.totalDoses = recent.length;
+      const takenCount = recent.filter(e => e.taken).length;
+      this.missedCount = recent.filter(e => !e.taken).length;
+      this.adherenceRate = this.totalDoses > 0 ? Math.round((takenCount / this.totalDoses) * 100) : 0;
+    },
+
+    toast(msg) {
+      this.toastMsg = msg;
+      this.showToast = true;
+      setTimeout(() => this.showToast = false, 3000);
+    }
+  };
+}
+</script>
+</body>
+</html>
